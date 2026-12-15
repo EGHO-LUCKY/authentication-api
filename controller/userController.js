@@ -2,6 +2,7 @@ const User = require('../models/userModel');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const _ = require('lodash');
 
 const createUser = async (req, res) => {
     const { name, email, password } = req.body;
@@ -17,6 +18,7 @@ const createUser = async (req, res) => {
 
     try {
         const existingUser = await User.findOne({ email });
+        console.log(existingUser);
         if (existingUser) return res.status(400)
             .json({ message: "Email already exist."});
 
@@ -49,8 +51,10 @@ const loginUser = async (req, res) => {
     if (!email || !password) return res.status(400)
         .json({ message: "Missing field(s)" });
 
+    const emailLower = _.toLower(email);
+
     try {
-        const user = await User.findOne({email}).select("+password");
+        const user = await User.findOne({email: emailLower}).select("+password");
         if (!user) return res.status(401)
             .json({ message: "Invalid Credentials" });
     

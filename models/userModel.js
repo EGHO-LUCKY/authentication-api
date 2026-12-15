@@ -1,5 +1,6 @@
 const { Schema, model } = require('mongoose');
 const bcrypt = require('bcrypt');
+const _ = require('lodash');
 
 const userSchema = new Schema ({
     name: { type: String, required: true, trim: true },
@@ -12,6 +13,11 @@ const userSchema = new Schema ({
     },
     role: { type: String, enum: ["admin", "regular"], default: "regular" }
 }, { timestamps: true })
+
+userSchema.pre("save", function () {
+    const emailLowerCase = _.toLower(this.email);
+    this.email = emailLowerCase
+});
 
 userSchema.pre("save", async function () {
     try {
