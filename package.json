@@ -1,0 +1,30 @@
+{
+  "name": "authentication-api",
+  "version": "1.0.0",
+  "description": "Registers and logs in a user to an application",
+  "homepage": "https://github.com/EGHO-LUCKY/authentication-api#readme",
+  "bugs": {
+    "url": "https://github.com/EGHO-LUCKY/authentication-api/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EGHO-LUCKY/authentication-api.git"
+  },
+  "license": "ISC",
+  "author": "LUCKY EGHO",
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "lodash": "^4.18.1",
+    "mongoose": "^9.13.5",
+    "nodemon": "^3.1.14",
+    "validator": "^13.15.35"
+  }
+}
