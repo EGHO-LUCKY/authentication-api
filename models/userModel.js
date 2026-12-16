@@ -3,7 +3,8 @@ const bcrypt = require('bcrypt');
 const _ = require('lodash');
 
 const userSchema = new Schema ({
-    name: { type: String, required: true, trim: true },
+    firstName: { type: String, required: true, trim: true },
+    lastName: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, trim: true },
     password: { 
         type: String, 
@@ -11,7 +12,10 @@ const userSchema = new Schema ({
         minlength: [6, "Password must be at least 6 characters long"],
         select: false
     },
-    role: { type: String, enum: ["admin", "regular"], default: "regular" }
+    role: { type: String, enum: ["admin", "regular"], default: "regular" },
+    isVerified: { type: Boolean, default: false },
+    verificationToken: { type: String },
+    verificationTokenExpires: { type: Date }
 }, { timestamps: true })
 
 userSchema.pre("save", function () {

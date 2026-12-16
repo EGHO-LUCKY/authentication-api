@@ -5,6 +5,7 @@ const validateId = require('../middleware/validate');
 
 // registration and login route
 router.post('/auth/register', userController.createUser);
+router.post('/auth/verify-email', userController.verifyEmail);
 router.post('/auth/login', userController.loginUser);
 
 

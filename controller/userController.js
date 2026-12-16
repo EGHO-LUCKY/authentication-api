@@ -3,11 +3,14 @@ const validator = require('validator');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const _ = require('lodash');
+const sendEmails = require('../utils/sendEmails');
+const crypto = require('crypto');
+const verificationEmail = require('../templates/verificationEmail')
 
 const createUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const { firstName, lastName, email, password } = req.body;
     
-    if (!name || !email || !password) return res.status(400)
+    if (!firstName || !lastName || !email || !password) return res.status(400)
         .json({message: "Missing field(s)"});
 
     if (!validator.isEmail(email)) return res.status(400)
@@ -22,39 +25,106 @@ const createUser = async (req, res) => {
         if (existingUser) return res.status(400)
             .json({ message: "Email already exist."});
 
-        
+        // Generate a secure verification token
+        const verificationToken = crypto
+            .randomBytes(32)
+            .toString('hex');
+
+        // Hash the token before storing it
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(verificationToken)
+            .digest('hex');
+
+        // Create user
         const user = await User.create({
-            name,
+            firstName,
+            lastName,
             email,
-            password
+            password,
+            verificationToken: hashedToken,
+            verificationTokenExpires: Date.now() + 15 * 60 * 1000
         });
 
+        // Verification link
+        const verificationUrl =
+            `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
+
+
+        const emailLower = _.toLower(email);
+        sendEmails(
+            emailLower,
+            "User Verification",
+            verificationEmail(lastName, verificationUrl, verificationToken)
+        );
+
+        console.log(verificationToken);
+
         return res.status(201).json({
-            message: "User Created successfully",
-            user: {
-                "name": user.name,
-                "email": user.email,
-                "role": user.role,
-                "createdAt": user.createdAt,
-                "updatedAt": user.updatedAt
-            }
+            message: "Registration successful. Please check your email to verify your account"
         });
         
     } catch(err) {
         console.log(err.message);
-        return res.status(500).json({ message: "Unable to create student. Please try again" });
+        return res.status(500).json({ message: "Unable to register user. Please try again" });
     }
 }
+
+const verifyEmail = async (req, res) => {
+    const { token } = req.body;
+
+    if (!token) {
+        return res.status(400).json({
+            message: "Verification token is required."
+        });
+    }
+
+    try {
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const user = await User.findOne({
+            verificationToken: hashedToken,
+            verificationTokenExpires: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                message: "Invalid or expired verification link."
+            });
+        }
+
+        user.isVerified = true;
+        user.verificationToken = undefined;
+        user.verificationTokenExpires = undefined;
+
+        await user.save();
+
+        return res.json({
+            message: "Email verified successfully. You can now log in.",
+            user
+        });
+
+    } catch (err) {
+        console.log(err.message);
+
+        return res.status(500).json({
+            message: "Unable to verify email. Please try again."
+        });
+    }
+};
 
 const loginUser = async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400)
         .json({ message: "Missing field(s)" });
 
-    const emailLower = _.toLower(email);
+    const emailLower = _.toLower(email.trim());
 
     try {
-        const user = await User.findOne({email: emailLower}).select("+password");
+        const user = await User.findOne({email: emailLower, isVerified: true}).select("+password");
         if (!user) return res.status(401)
             .json({ message: "Invalid Credentials" });
     
@@ -74,9 +144,11 @@ const loginUser = async (req, res) => {
         return res.json({
             message: "Login successful",
             user: {
-                "name": user.name,
+                "firstName": user.firstName,
+                "lastName": user.lastName,
                 "email": user.email,
                 "role": user.role,
+                "isVerified": user.isVerified,
                 "_id": user._id,
                 "createdAt": user.createdAt,
                 "updatedAt": user.updatedAt
@@ -123,6 +195,7 @@ const getUserById = async (req, res) => {
 
 module.exports = {
     createUser,
+    verifyEmail,
     loginUser,
     getUsers,
     getUserById
