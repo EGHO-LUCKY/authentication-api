@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const userRoute = require('./routes/userRoute');
+const sendEmail = require('./utils/sendEmails');
 
 // INITIALIZE EXPRESS APP
 const app = express();
